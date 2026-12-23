@@ -18,6 +18,10 @@
 
 对标CheVolume 可以 跟随Bandicam 的声卡切换
 
+# 这是完全版 但不是全自动版 
+
+全自动路由版在这里 https://github.com/lhj5426/YSGALDK
+
 
 https://github.com/user-attachments/assets/96338a4d-cef6-49cc-8183-7dc781b63ef2
 
