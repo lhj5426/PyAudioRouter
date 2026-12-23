@@ -561,13 +561,13 @@ class MainWindow(QWidget):
         self.refresh(full=True)
 
     def _on_filter_changed(self, idx: int):
+        self.view_mode = idx
         if self._zhuanfa_mode:
             # 点回任意列表页签：退出声卡转发页（转发若开着继续在后台跑）
             self.btn_zhuanfa.blockSignals(True)
             self.btn_zhuanfa.setChecked(False)
             self.btn_zhuanfa.blockSignals(False)
             self._set_zhuanfa_page(False)
-        self.view_mode = idx
         self.show_fav_only = (idx == 1)
         self._sel.clear()
         self._sel_anchor = None
@@ -593,9 +593,20 @@ class MainWindow(QWidget):
         """「声卡转发」按钮：点亮后在主窗口内容区切到转发页，再点一下切回列表。"""
         self._set_zhuanfa_page(bool(on))
 
+    def _set_filter_checked(self, idx: int):
+        """页签按钮（全部/收藏/已移除/记忆）只亮一个；idx=-1 表示全灭（在声卡转发页时）。"""
+        self.filter_group.setExclusive(False)
+        for i, b in enumerate((self.btn_all, self.btn_fav,
+                               self.btn_hidden, self.btn_mem)):
+            b.blockSignals(True)
+            b.setChecked(i == idx)
+            b.blockSignals(False)
+        self.filter_group.setExclusive(True)
+
     def _set_zhuanfa_page(self, on: bool):
         self._zhuanfa_mode = bool(on)
         if on:
+            self._set_filter_checked(-1)     # 进转发页：列表页签全灭，避免同时亮两个
             self.session_scroll.hide()
             self.zhuanfa_page.set_compact(self.jian_jie_moshi)
             self.zhuanfa_page.show()
@@ -605,6 +616,7 @@ class MainWindow(QWidget):
             self.selected_device = None
             self._sync_device_active()
         else:
+            self._set_filter_checked(self.view_mode)   # 切回列表：只亮当前页签
             self.zhuanfa_page.hide()
             self.session_scroll.show()
             # 恢复列表页正常按钮；「取消收藏/清空记忆」由 _update_status 按页签再定
