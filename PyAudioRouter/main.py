@@ -228,7 +228,7 @@ class MainWindow(QWidget):
         head.addWidget(self.btn_zhuanfa)
 
         head.addStretch(1)
-        self.btn_unfav_idle = QPushButton("取消全部未运行收藏")
+        self.btn_unfav_idle = QPushButton("取消未运行的收藏")
         self.btn_unfav_idle.setObjectName("GhostBtn")
         self.btn_unfav_idle.setCursor(Qt.PointingHandCursor)
         self.btn_unfav_idle.setToolTip("只取消没在运行的那些收藏；正在播放的一个不动")
