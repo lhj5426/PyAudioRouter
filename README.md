@@ -28,3 +28,5 @@ https://github.com/user-attachments/assets/253e3a86-27db-42fa-8e05-d11da0e69d7f
 支持多声卡转发功能
 
 <img width="998" height="615" alt="image" src="https://github.com/user-attachments/assets/b9995f25-a974-462f-a81f-5bdf4f466529" />
+
+我电脑只有5块声卡所以按照我电脑的设置做的UI
