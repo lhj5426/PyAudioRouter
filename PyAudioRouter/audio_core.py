@@ -859,6 +859,24 @@ class AudioCore:
         except Exception:
             return 0.0
 
+    def device_muted(self, device_id: str) -> bool:
+        vol, _ = self.device_endpoint(device_id)
+        if vol is None:
+            return False
+        try:
+            return bool(vol.GetMute())
+        except Exception:
+            return False
+
+    def set_device_mute(self, device_id: str, mute: bool) -> None:
+        vol, _ = self.device_endpoint(device_id)
+        if vol is None:
+            return
+        try:
+            vol.SetMute(1 if mute else 0, None)
+        except Exception:
+            pass
+
     def watch_devices(self, on_change) -> bool:
         """注册系统设备变化通知（默认设备切换、插拔）。
 

@@ -21,6 +21,12 @@ LIGHT = {
     "track": "#E6E9EE",
     "ok": "#17A673",
     "warn": "#E8A33D",
+    "zf": "#E5484D",
+    "zf_hover": "#C93A3F",
+    "zf_box": "#2FBF8F",
+    "zf_box_soft": "#E7F8F1",
+    "zf_lock": "#E8A33D",
+    "zf_lock_soft": "#FDF0DC",
     "shadow": "rgba(16, 24, 40, 0.08)",
 }
 
@@ -40,6 +46,12 @@ DARK = {
     "track": "#2C313A",
     "ok": "#2FBF8F",
     "warn": "#E0A44A",
+    "zf": "#F25C62",
+    "zf_hover": "#FF7A80",
+    "zf_box": "#2FBF8F",
+    "zf_box_soft": "#1B3A33",
+    "zf_lock": "#E0A44A",
+    "zf_lock_soft": "#3B2E1C",
     "shadow": "rgba(0, 0, 0, 0.45)",
 }
 
@@ -154,6 +166,91 @@ QPushButton#GroupBtn:checked {{
     color: #FFFFFF;
     font-weight: 600;
 }}
+QPushButton#GroupBtn[run="true"] {{
+    background: {c['warn']};
+    border-color: {c['warn']};
+    color: #FFFFFF;
+    font-weight: 600;
+}}
+/* ---------- 「声卡转发」按钮（独立配色，不沿用其它按钮的橙色） ---------- */
+QPushButton#ZhuanfaBtn {{
+    border: 1px solid {c['border']};
+    background: {c['card']};
+    color: {c['sub']};
+    padding: 3px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+}}
+QPushButton#ZhuanfaBtn:hover {{
+    background: {c['zf_hover']};
+    border-color: {c['zf']};
+    color: #FFFFFF;
+}}
+QPushButton#ZhuanfaBtn:checked {{
+    background: {c['zf']};
+    border-color: {c['zf']};
+    color: #FFFFFF;
+    font-weight: 600;
+}}
+QPushButton#ZhuanfaBtn[run="true"] {{
+    background: {c['zf']};
+    border-color: {c['zf']};
+    color: #FFFFFF;
+    font-weight: 600;
+}}
+QPushButton#GhostBtn:disabled {{
+    color: {c['faint']};
+}}
+QPushButton#PrimaryBtn:disabled {{
+    background: {c['track']};
+    color: {c['faint']};
+}}
+
+/* ---------- 声卡转发窗口 ---------- */
+QWidget#ZhuanfaPage {{
+    background: transparent;
+}}
+QLabel#DlgTitle {{
+    font-size: 15px;
+    font-weight: 600;
+    color: {c['text']};
+}}
+QLabel#DlgSub {{
+    font-size: 12px;
+    color: {c['sub']};
+}}
+QLabel#DlgStatus {{
+    font-size: 12px;
+    color: {c['text']};
+}}
+QFrame#ZhuanfaCard {{
+    background: {c['card']};
+    border: 1px solid {c['border']};
+    border-radius: 10px;
+}}
+QCheckBox {{
+    spacing: 8px;
+    padding: 3px 2px;
+    color: {c['text']};
+}}
+QCheckBox:disabled {{
+    color: {c['faint']};
+}}
+QCheckBox::indicator {{
+    width: 14px;
+    height: 14px;
+    border: 1px solid {c['border_strong']};
+    border-radius: 4px;
+    background: {c['card_alt']};
+}}
+QCheckBox::indicator:checked {{
+    background: {c['accent']};
+    border-color: {c['accent']};
+}}
+QCheckBox::indicator:disabled {{
+    background: {c['hover']};
+    border-color: {c['border']};
+}}
 
 /* ---------- 收藏星标 ---------- */
 QPushButton#FavBtn {{
@@ -254,6 +351,39 @@ QFrame#SessionRow[cmp="card"] QPushButton#FavBtn {{
 QFrame#SessionRow[cmp="card"] QComboBox {{
     font-size: 11px;
     padding: 1px 6px;
+}}
+QFrame#SessionRow[cmp="card"] QLabel#AppSub {{
+    font-size: 10px;
+}}
+QFrame#SessionRow[cmp="card"] QCheckBox {{
+    font-size: 11px;
+    spacing: 4px;
+    padding: 0;
+}}
+QFrame#SessionRow[cmp="card"] QCheckBox::indicator {{
+    width: 12px;
+    height: 12px;
+}}
+/* 声卡转发页：未勾选无色，勾选后绿色；被封死（自身 / 默认声卡）的 = 橙色空心 */
+QFrame#SessionRow[zf="true"] QLabel#AppName {{
+    font-size: 15px;
+    font-weight: 600;
+}}
+QFrame#SessionRow[zf="true"] QCheckBox::indicator {{
+    border: 1px solid {c['border_strong']};
+    background: {c['card_alt']};
+}}
+QFrame#SessionRow[zf="true"] QCheckBox::indicator:checked {{
+    background: {c['zf_box']};
+    border-color: {c['zf_box']};
+}}
+QFrame#SessionRow[zf="true"] QCheckBox::indicator:disabled {{
+    background: {c['zf_lock']};
+    border: 1px solid {c['zf_lock']};
+}}
+QFrame#SessionRow[zf="true"] QCheckBox[zflock="default"]::indicator:disabled {{
+    background: {c['accent']};
+    border: 1px solid {c['accent']};
 }}
 QFrame#SessionRow[new="true"] {{
     border: 1px solid {c['warn']};

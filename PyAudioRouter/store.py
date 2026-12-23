@@ -80,6 +80,8 @@ class Store:
             "hidden": {},          # 已移除的应用：key -> {name, path}
             "an_shengka_fenzu": False,   # 「按声卡分组」按钮是否点亮
             "jian_jie_moshi": False,     # 「精简模式」按钮是否点亮
+            "zhuanfa_src": "",           # 声卡转发：上次选的源声卡 id
+            "zhuanfa_dst": [],           # 声卡转发：上次勾的目标声卡 id 列表
         }
         self.load()
 

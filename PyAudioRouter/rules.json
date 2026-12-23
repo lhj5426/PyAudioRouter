@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "rules": {
+    "j:\\d04\\vstart6\\app\\directory opus\\dopus.exe": {
+      "device": "{0.0.0.00000000}.{5f10878a-d6aa-45ed-8faf-6ef2b89e2715}",
+      "flow": 0,
+      "name": "dopus",
+      "path": "J:\\D04\\VStart6\\App\\Directory Opus\\dopus.exe",
+      "device_name": "333"
+    },
+    "e:\\ddown\\国外网盘下的\\jdown\\[ryuugames]ry-1837230\\静态_与狐妖的同居生活\\game.exe": {
+      "device": "{0.0.0.00000000}.{5f10878a-d6aa-45ed-8faf-6ef2b89e2715}",
+      "flow": 0,
+      "name": "game",
+      "path": "E:\\Ddown\\国外网盘下的\\JDown\\[Ryuugames]RY-1837230\\静态_与狐妖的同居生活\\game.exe",
+      "device_name": "333"
+    },
+    "e:\\ddown\\国外网盘下的\\jdown\\[ryuugames]ry-1837230\\静态_与狐妖的同居生活\\多开临时\\aaa\\game.exe": {
+      "device": "{0.0.0.00000000}.{8874a03b-cdf3-49fc-bdd4-84173b92b4a8}",
+      "flow": 0,
+      "name": "game",
+      "path": "E:\\Ddown\\国外网盘下的\\JDown\\[Ryuugames]RY-1837230\\静态_与狐妖的同居生活\\多开临时\\AAA\\game.exe",
+      "device_name": "22白色"
+    },
+    "e:\\ddown\\国外网盘下的\\jdown\\[ryuugames]ry-1837230\\静态_与狐妖的同居生活\\多开临时\\bbb\\game.exe": {
+      "device": "{0.0.0.00000000}.{ba3d9291-dd96-45ef-a1f3-269319a5bf4a}",
+      "flow": 0,
+      "name": "game",
+      "path": "E:\\Ddown\\国外网盘下的\\JDown\\[Ryuugames]RY-1837230\\静态_与狐妖的同居生活\\多开临时\\BBB\\game.exe",
+      "device_name": "11黑色"
+    }
+  },
+  "favorites": [
+    "j:\\d04\\vstart6\\app\\bandicam 5\\bandicam71\\app\\bandicam\\bdcam.exe",
+    "j:\\d04\\vstart6\\app\\bandicam 5\\bandicam72\\app\\bandicam\\bdcam.exe",
+    "j:\\d04\\vstart6\\app\\bandicam 5\\bandicam73\\app\\bandicam\\bdcam.exe",
+    "j:\\d04\\vstart6\\app\\bandicam 5\\bandicam7\\app\\bandicam\\bdcam.exe"
+  ],
+  "settings": {
+    "theme": "light",
+    "auto_apply": true,
+    "minimize_to_tray": true,
+    "show_system_sounds": false,
+    "win": [
+      525,
+      292,
+      998,
+      615
+    ],
+    "hidden": {
+      "j:\\d04\\vstart6\\app\\sharex\\sharex.exe": {
+        "name": "ShareX",
+        "path": "J:\\D04\\VStart6\\App\\ShareX\\ShareX.exe"
+      },
+      "f:\\a01\\workbuddycn\\workbuddy.exe": {
+        "name": "WorkBuddy",
+        "path": "F:\\A01\\WorkBuddyCN\\WorkBuddy.exe"
+      },
+      "c:\\program files (x86)\\internet download manager\\idman.exe": {
+        "name": "IDMan",
+        "path": "C:\\Program Files (x86)\\Internet Download Manager\\IDMan.exe"
+      },
+      "j:\\o15\\obs29.1.37录制用\\bin\\64bit\\obs64.exe": {
+        "name": "obs64",
+        "path": "J:\\O15\\OBS29.1.37录制用\\bin\\64bit\\obs64.exe"
+      }
+    },
+    "an_shengka_fenzu": false,
+    "jian_jie_moshi": false,
+    "zhuanfa_src": "{0.0.0.00000000}.{5f10878a-d6aa-45ed-8faf-6ef2b89e2715}",
+    "zhuanfa_dst": [
+      "{0.0.0.00000000}.{8874a03b-cdf3-49fc-bdd4-84173b92b4a8}",
+      "{0.0.0.00000000}.{ba3d9291-dd96-45ef-a1f3-269319a5bf4a}"
+    ]
+  }
+}

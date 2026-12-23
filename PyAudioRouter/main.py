@@ -22,6 +22,7 @@ import audio_core as ac
 import theme
 from store import Store
 from ui_widgets import DeviceCard, EmptyHint, ListGroupHeader, SessionRow, TitleBar
+from zhuanfa_page import ZhuanfaPage
 
 
 APP_TITLE = "多声卡窗口管理"
@@ -78,6 +79,7 @@ class MainWindow(QWidget):
         self._sys_default_id = ""      # 当前确认过的系统默认设备 id（只由子进程/系统通知写入）
         self._sel: set[str] = set()    # 选中的应用行 key
         self._sel_anchor: str | None = None
+        self._zhuanfa_mode = False      # 是否停在「声卡转发」页
 
         self.setWindowTitle(APP_TITLE)
         self.setWindowIcon(theme.app_icon(64))
@@ -217,6 +219,14 @@ class MainWindow(QWidget):
         self.btn_compact.toggled.connect(self._on_compact_toggled)
         head.addWidget(self.btn_compact)
 
+        self.btn_zhuanfa = QPushButton("声卡转发")
+        self.btn_zhuanfa.setObjectName("ZhuanfaBtn")
+        self.btn_zhuanfa.setCheckable(True)
+        self.btn_zhuanfa.setCursor(Qt.PointingHandCursor)
+        self.btn_zhuanfa.setToolTip("在当前窗口切到「声卡转发」页：把一张声卡的声音转发到多张声卡（一对多）")
+        self.btn_zhuanfa.toggled.connect(self._on_zhuanfa_toggled)
+        head.addWidget(self.btn_zhuanfa)
+
         head.addStretch(1)
         self.btn_unfav_idle = QPushButton("取消全部未运行收藏")
         self.btn_unfav_idle.setObjectName("GhostBtn")
@@ -263,6 +273,14 @@ class MainWindow(QWidget):
         self.session_scroll.setWidget(self.session_host)
         self.session_host.installEventFilter(self)
         lay.addWidget(self.session_scroll, 1)
+
+        # ---- 「声卡转发」页（与列表同一区域，一体切换）
+        self.zhuanfa_page = ZhuanfaPage(self, self.store, lambda: self.devices,
+                                        core=self.core)
+        self.zhuanfa_page.running_changed.connect(self._on_zhuanfa_running)
+        self.zhuanfa_page.status_changed.connect(self._on_zhuanfa_status)
+        self.zhuanfa_page.hide()
+        lay.addWidget(self.zhuanfa_page, 1)
 
         # ---- 状态栏
         status = QHBoxLayout()
@@ -386,6 +404,11 @@ class MainWindow(QWidget):
     def _quit(self):
         self.timer.stop()
         self.dev_timer.stop()
+        if hasattr(self, "zhuanfa_page") and self.zhuanfa_page is not None:
+            try:
+                self.zhuanfa_page.shutdown()
+            except Exception:
+                pass
         self._save_geometry()
         try:
             self.store.save()
@@ -433,6 +456,15 @@ class MainWindow(QWidget):
         if not self.device_layout.count() or sig != self._dev_sig:
             self._dev_sig = sig
             self._rebuild_devices()
+            if self._zhuanfa_mode:
+                self.zhuanfa_page.reload_devices()
+
+        # 「声卡转发」页：不列会话，只更新顶部设备卡片
+        if self._zhuanfa_mode:
+            self._update_section_label()
+            self.count_label.setText("")
+            self._update_device_counts()
+            return
 
         # 「收藏」/「已移除」/「记忆」页：不列会话
         if self.view_mode in (1, 2, 3):
@@ -529,6 +561,12 @@ class MainWindow(QWidget):
         self.refresh(full=True)
 
     def _on_filter_changed(self, idx: int):
+        if self._zhuanfa_mode:
+            # 点回任意列表页签：退出声卡转发页（转发若开着继续在后台跑）
+            self.btn_zhuanfa.blockSignals(True)
+            self.btn_zhuanfa.setChecked(False)
+            self.btn_zhuanfa.blockSignals(False)
+            self._set_zhuanfa_page(False)
         self.view_mode = idx
         self.show_fav_only = (idx == 1)
         self._sel.clear()
@@ -551,6 +589,43 @@ class MainWindow(QWidget):
         self._fav_sig = self._hidden_sig = self._mem_sig = None
         self.refresh(full=True)
 
+    def _on_zhuanfa_toggled(self, on: bool):
+        """「声卡转发」按钮：点亮后在主窗口内容区切到转发页，再点一下切回列表。"""
+        self._set_zhuanfa_page(bool(on))
+
+    def _set_zhuanfa_page(self, on: bool):
+        self._zhuanfa_mode = bool(on)
+        if on:
+            self.session_scroll.hide()
+            self.zhuanfa_page.set_compact(self.jian_jie_moshi)
+            self.zhuanfa_page.show()
+            self.zhuanfa_page.reload_devices()
+            for b in (self.btn_unfav, self.btn_unfav_idle, self.btn_mem_clear, self.btn_clear):
+                b.setVisible(False)
+            self.selected_device = None
+            self._sync_device_active()
+        else:
+            self.zhuanfa_page.hide()
+            self.session_scroll.show()
+            # 恢复列表页正常按钮；「取消收藏/清空记忆」由 _update_status 按页签再定
+            self.btn_clear.setVisible(True)
+            self.btn_unfav.setVisible(False)
+            self.btn_unfav_idle.setVisible(False)
+            self.btn_mem_clear.setVisible(False)
+        self._update_section_label()
+        self.refresh(full=True)
+
+    def _on_zhuanfa_running(self, on: bool):
+        """转发进行中：按钮点成专属颜色，切到别的页签时也提醒还开着。"""
+        self.btn_zhuanfa.setProperty("run", "true" if on else "false")
+        self.btn_zhuanfa.style().unpolish(self.btn_zhuanfa)
+        self.btn_zhuanfa.style().polish(self.btn_zhuanfa)
+
+    def _on_zhuanfa_status(self, text: str):
+        """转发页的状态文字显示在底部状态栏。"""
+        if self._zhuanfa_mode:
+            self.status_label.setText(text)
+
     def _on_compact_toggled(self, on: bool):
         self.jian_jie_moshi = bool(on)
         self.store.set_setting("jian_jie_moshi", self.jian_jie_moshi)
@@ -560,15 +635,22 @@ class MainWindow(QWidget):
         self._fav_sig = self._hidden_sig = self._mem_sig = None
         self._drop_card_hosts()
         self._clear_sessions()
+        if hasattr(self, "zhuanfa_page") and self.zhuanfa_page is not None:
+            self.zhuanfa_page.set_compact(self.jian_jie_moshi)
         self.refresh(full=True)
 
     def _on_device_clicked(self, device_id: str):
         """点设备卡片：只看这块声卡上的应用，再点一次取消。"""
+        if self._zhuanfa_mode:
+            return
         self.selected_device = None if self.selected_device == device_id else device_id
         self._sync_device_active()
         self.refresh(full=True)
 
     def _update_section_label(self):
+        if self._zhuanfa_mode:
+            self.section_label.setText("声卡转发")
+            return
         name = next((d.short_name for d in self.devices if d.id == self.selected_device), "")
         if name:
             self.section_label.setText(f"{name} 上的应用")
@@ -614,6 +696,8 @@ class MainWindow(QWidget):
 
     def _on_device_volume(self, device_id: str, level: float):
         self.core.set_device_volume(device_id, level)
+        if hasattr(self, "zhuanfa_page") and self.zhuanfa_page is not None:
+            self.zhuanfa_page.set_volume(device_id, level)
 
     def _update_meters(self):
         # 设备电平
@@ -625,6 +709,9 @@ class MainWindow(QWidget):
             if row.session is None:
                 continue
             row.set_level(_db_level(row.session.peak()))
+        if hasattr(self, "zhuanfa_page") and self.zhuanfa_page is not None \
+                and self.zhuanfa_page.isVisible():
+            self.zhuanfa_page.update_meters()
 
     def _effective_device(self, s: ac.Session) -> str:
         """下拉显示的值：以你在本程序里的设置为准。

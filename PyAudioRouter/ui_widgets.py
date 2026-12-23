@@ -5,9 +5,9 @@ import time
 
 from PySide6.QtCore import QFileInfo, QPoint, QRect, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter
-from PySide6.QtWidgets import (QComboBox, QFileIconProvider, QFrame, QHBoxLayout,
-                               QLabel, QPushButton, QSizePolicy, QSlider,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileIconProvider,
+                               QFrame, QHBoxLayout, QLabel, QPushButton,
+                               QSizePolicy, QSlider, QVBoxLayout, QWidget)
 
 import theme
 from audio_core import Device, Session
@@ -302,24 +302,35 @@ class SessionRow(QFrame):
     action = Signal(str)                   # (key, 末尾动作按钮)
     clicked = Signal(object)
     menu_requested = Signal(object, object)
+    forward_toggled = Signal(str, str, bool)   # (源 key, 目标声卡 id, 是否勾选)
 
     def __init__(self, session: Session | None = None, devices: list[Device] | None = None,
                  dark: bool = False, favorite: bool = False, no: int = 0,
                  extra_text: str = "", name: str = "", path: str = "",
                  device_id: str = "", compact: bool = False, card: bool = False,
+                 check_devices: list[Device] | None = None,
+                 checked_pairs: set | None = None,
+                 source_id: str = "",
+                 live: bool = False, volume: float | None = None,
+                 muted: bool = False, icon_pixmap=None,
                  parent=None):
         super().__init__(parent)
         self.setObjectName("SessionRow")
         self.setProperty("sel", "false")
+        self.setProperty("zf", "true" if check_devices is not None else "false")
         self.setProperty("cmp", "card" if card else ("true" if compact else "false"))
         self.session = session
         self.devices = list(devices or [])
-        self.key = ""
+        self.key = source_id or ""
         self._fav = bool(favorite)
         self._suppress = False
-        self._live = session is not None
+        self._live = session is not None or bool(live)
         self._compact = bool(compact) or bool(card)
         self._card = bool(card)
+        self._check_mode = check_devices is not None
+        self._check_devices = list(check_devices or [])
+        self._checked_pairs = set(checked_pairs or ())
+        self.checks: dict[str, QCheckBox] = {}
         if card:
             self.setFixedHeight(120)
             self.setMinimumWidth(186)
@@ -351,11 +362,14 @@ class SessionRow(QFrame):
         ic_size = 18 if card else (20 if compact else 32)
         self.icon_label = QLabel()
         self.icon_label.setFixedSize(ic_size, ic_size)
-        icon = file_icon(exe_path)
-        if icon.isNull():
-            self.icon_label.setPixmap(theme.device_pixmap(1, c["faint"], ic_size))
+        if icon_pixmap is not None:
+            self.icon_label.setPixmap(icon_pixmap)
         else:
-            self.icon_label.setPixmap(icon.pixmap(ic_size, ic_size))
+            icon = file_icon(exe_path)
+            if icon.isNull():
+                self.icon_label.setPixmap(theme.device_pixmap(1, c["faint"], ic_size))
+            else:
+                self.icon_label.setPixmap(icon.pixmap(ic_size, ic_size))
         if not card:
             lay.addWidget(self.icon_label, 0, Qt.AlignVCenter)
 
@@ -384,13 +398,19 @@ class SessionRow(QFrame):
             col = QVBoxLayout()
             col.setContentsMargins(0, 0, 0, 0)
             col.setSpacing(0 if compact else 2)
-            col.addWidget(self.name_label)
-            sub_row = QHBoxLayout()
-            sub_row.setContentsMargins(0, 0, 0, 0)
-            sub_row.setSpacing(8)
-            sub_row.addWidget(self.sub_label, 1)
-            sub_row.addWidget(self.time_label, 0, Qt.AlignRight | Qt.AlignVCenter)
-            col.addLayout(sub_row)
+            if self._check_mode and not compact:
+                # 转发页：没有详情行，声卡名上下居中
+                col.addStretch(1)
+                col.addWidget(self.name_label)
+                col.addStretch(1)
+            else:
+                col.addWidget(self.name_label)
+                sub_row = QHBoxLayout()
+                sub_row.setContentsMargins(0, 0, 0, 0)
+                sub_row.setSpacing(8)
+                sub_row.addWidget(self.sub_label, 1)
+                sub_row.addWidget(self.time_label, 0, Qt.AlignRight | Qt.AlignVCenter)
+                col.addLayout(sub_row)
             if compact:
                 self.sub_label.setVisible(False)
                 self.time_label.setVisible(False)
@@ -423,7 +443,20 @@ class SessionRow(QFrame):
             self.combo.addItem(f"（不在线）{device_id[-6:-1]}", device_id)
         self.combo.setCurrentIndex(max(0, self.combo.findData(device_id or "")))
         self.combo.currentIndexChanged.connect(self._on_device_selected)
-        if not card:
+
+        # ---- 声卡复选框（替代声卡下拉：转发页用，其余布局与卡片完全一致） ----
+        self.check_host = None
+        if self._check_mode:
+            self.combo.hide()
+            self.check_host = QWidget()
+            cb_lay = QHBoxLayout(self.check_host)
+            cb_lay.setContentsMargins(0, 0, 0, 0)
+            cb_lay.setSpacing(4 if card else 12)
+            for other in self._check_devices:
+                cb_lay.addWidget(self._make_check(other))
+            if not card:
+                lay.addWidget(self.check_host, 0, Qt.AlignVCenter)
+        elif not card:
             lay.addWidget(self.combo, 0, Qt.AlignVCenter)
 
         # ---- 音量 / 电平 ----
@@ -431,7 +464,9 @@ class SessionRow(QFrame):
         lv_w = 62 if compact else 96
         self.slider = NoWheelSlider(Qt.Horizontal)
         self.slider.setRange(0, 100)
-        self.slider.setValue(int(round((session.volume if session else 1.0) * 100)))
+        init_vol = session.volume if session else (
+            volume if volume is not None else 1.0)
+        self.slider.setValue(int(round(init_vol * 100)))
         if not card:
             self.slider.setFixedWidth(bar_w)
         self.slider.setCursor(Qt.PointingHandCursor)
@@ -439,13 +474,13 @@ class SessionRow(QFrame):
         self.level_bar = LevelBar(dark)
         if not card:
             self.level_bar.setFixedWidth(lv_w)
-        self.level_label = QLabel("0%" if session else "—")
+        self.level_label = QLabel("0%" if self._live else "—")
         self.level_label.setObjectName("LevelPct")
         self.level_label.setFixedWidth(32)
         self.level_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
 
-        vol = session.volume if session else 0.0
-        self.vol_label = QLabel(f"{int(round(vol * 100))}%" if session else "—")
+        self.vol_label = QLabel(
+            f"{int(round(init_vol * 100))}%" if self._live else "—")
         self.vol_label.setObjectName("VolValue")
         self.vol_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         if compact:
@@ -478,7 +513,7 @@ class SessionRow(QFrame):
         self.mute_btn = QPushButton(("🔇" if session and session.muted else "🔊"))
         self.mute_btn.setObjectName("IconBtn")
         self.mute_btn.setCheckable(True)
-        self.mute_btn.setChecked(bool(session and session.muted))
+        self.mute_btn.setChecked(bool(session.muted if session else muted))
         self.mute_btn.setToolTip("静音 / 取消静音")
         self.mute_btn.clicked.connect(self._on_mute)
         if not card:
@@ -489,7 +524,7 @@ class SessionRow(QFrame):
         self.fav_btn.setCursor(Qt.PointingHandCursor)
         self.fav_btn.setToolTip("收藏 / 取消收藏")
         self.fav_btn.clicked.connect(self._on_fav)
-        if not card:
+        if not card and not self._check_mode:
             lay.addWidget(self.fav_btn, 0, Qt.AlignVCenter)
 
         # 页签专属动作按钮（取消收藏 / 恢复 / 删除记忆）
@@ -511,9 +546,13 @@ class SessionRow(QFrame):
             top.addWidget(self.icon_label, 0, Qt.AlignVCenter)
             top.addWidget(self.name_label, 1)
             top.addWidget(self.mute_btn, 0, Qt.AlignVCenter)
-            top.addWidget(self.fav_btn, 0, Qt.AlignVCenter)
+            if not self._check_mode:
+                top.addWidget(self.fav_btn, 0, Qt.AlignVCenter)
             lay.addLayout(top)
-            lay.addWidget(self.combo)
+            if self._check_mode:
+                lay.addWidget(self.check_host)
+            else:
+                lay.addWidget(self.combo)
             vrow = QHBoxLayout()
             vrow.setContentsMargins(0, 0, 0, 0)
             vrow.setSpacing(6)
@@ -539,12 +578,60 @@ class SessionRow(QFrame):
         tip = f"{title}\n{exe_path or ''}"
         if start_tip:
             tip += f"\n启动时间：{start_tip}"
-        self.setToolTip(tip)
+        if self._check_mode:
+            self.sub_label.setVisible(False)   # 转发页：不显示声卡详细名称那一行
+        else:
+            self.setToolTip(tip)
 
     # -- 交互 ---------------------------------------------------------------
     def resizeEvent(self, e):
         super().resizeEvent(e)
         _elide_path(self)
+
+    def _make_check(self, other: Device) -> QCheckBox:
+        """一个目标声卡一个复选框：不显字、等宽。
+        自己 = 橙色（不能转发自己）；系统默认声卡 = 蓝色（系统默认）；
+        可勾选的未选中无色、勾选后绿色。"""
+        cb = QCheckBox()
+        cb.setFixedWidth(22)
+        cb.setChecked((self.key, other.id) in self._checked_pairs)
+        if other.id == self.key:
+            cb.setProperty("zflock", "self")
+            cb.setEnabled(False)
+            cb.setChecked(False)
+            cb.setCursor(Qt.ArrowCursor)
+            cb.setToolTip("不能转发自己")
+        elif getattr(other, "is_default", False):
+            cb.setProperty("zflock", "default")
+            cb.setEnabled(False)
+            cb.setChecked(False)
+            cb.setCursor(Qt.ArrowCursor)
+            cb.setToolTip("系统默认")
+        else:
+            cb.setCursor(Qt.PointingHandCursor)
+            cb.setToolTip(other.short_name)
+        cb.toggled.connect(
+            lambda on, d=other.id: self.forward_toggled.emit(self.key, d, bool(on)))
+        self.checks[other.id] = cb
+        return cb
+
+    def set_check(self, dst_id: str, on: bool):
+        cb = self.checks.get(dst_id)
+        if cb is None:
+            return
+        cb.blockSignals(True)
+        cb.setChecked(bool(on))
+        cb.blockSignals(False)
+
+    def set_volume_value(self, level: float):
+        """外部同步音量滑条（转发页声卡音量）。"""
+        self._suppress = True
+        try:
+            v = int(round(max(0.0, min(1.0, float(level))) * 100))
+            self.slider.setValue(v)
+            self.vol_label.setText(f"{v}%")
+        finally:
+            self._suppress = False
 
     def _on_device_selected(self, _index: int):
         if self._suppress:
